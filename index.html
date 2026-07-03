@@ -457,5 +457,35 @@ fbq('init','641108990769540');fbq('track','PageView');
   </section>
 
 </div>
+<script>
+/* Qualidade de correspondência Meta: leva o clique do anúncio (_fbc) e o
+   browser (_fbp) até ao CAPI da compra, via client_reference_id do Stripe.
+   Só [A-Za-z0-9_-], máx. 200 chars — nunca parte o link de pagamento. */
+(function(){
+  function ck(n){var m=document.cookie.match('(?:^|; )'+n.replace(/([.*+?^${}()|[\]\\])/g,'\\$1')+'=([^;]*)');return m?decodeURIComponent(m[1]):null;}
+  function b64url(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+  function decorate(href){
+    try{
+      var u=new URL(href), cur=u.searchParams.get('client_reference_id')||'';
+      var page=cur.indexOf('plano-b')===0?'plano-b':(cur.indexOf('plano-a')===0?'plano-a':(cur.indexOf('plano')===0?'plano':'plano-b'));
+      var fbc=ck('_fbc'), fbp=ck('_fbp'), payload={};
+      if(fbc)payload.c=fbc; if(fbp)payload.p=fbp;
+      var ref=page;
+      if(payload.c||payload.p){
+        var cand=page+'__fb__'+b64url(JSON.stringify(payload));
+        if(cand.length>195&&payload.p){delete payload.p;cand=page+'__fb__'+b64url(JSON.stringify(payload));}
+        if(cand.length<=195)ref=cand;
+      }
+      u.searchParams.set('client_reference_id',ref);
+      return u.toString();
+    }catch(e){return href;}
+  }
+  function wire(){
+    var links=document.querySelectorAll('a[href*="buy.stripe.com"]');
+    for(var i=0;i<links.length;i++){links[i].addEventListener('click',function(){this.href=decorate(this.href);},false);}
+  }
+  if(document.readyState!=='loading')wire();else document.addEventListener('DOMContentLoaded',wire);
+})();
+</script>
 </body>
 </html>
